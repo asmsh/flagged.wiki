@@ -1,0 +1,487 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>flagged: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/asmsh/flagged/flagged.go (95.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">// Package flagged provides a minimal, extensible API for manipulating and
+// inspecting compact bitflags, while remaining dependency- and allocation-free.
+package flagged
+
+// BitIndex is a marker type denoting that its values should be used
+// as bit indexes, passed to the different [BitFlags] methods.
+// If the value is outside [BitFlags] range, the methods will panic.
+// The allowed range is [0, [BitFlags.Size]-1].
+//
+// Indexes are counted from the least significant bit, so index 0
+// refers to the least significant bit, and index [BitFlags.Size]-1
+// refers to the most significant bit.
+//
+// Example:
+//
+//         const (
+//                myOption1 flagged.BitIndex = iota
+//                myOption2
+//                myOption3
+//        )
+type BitIndex = int
+
+// BitFlags8 is a wrapper for uint8 bit flags, carrying 8 flags at max.
+type BitFlags8 uint8
+
+// BitFlags16 is a wrapper for uint16 bit flags, carrying 16 flags at max.
+type BitFlags16 uint16
+
+// BitFlags32 is a wrapper for uint32 bit flags, carrying 32 flags at max.
+type BitFlags32 uint32
+
+// BitFlags64 is a wrapper for uint64 bit flags, carrying 64 flags at max.
+type BitFlags64 uint64
+
+// BitFlags represents the set of methods allowed on one of the typed
+// bit flags types ([BitFlags8], [BitFlags16], [BitFlags32], [BitFlags64]).
+// It makes it easy to write generic flag-aware code, regardless of the
+// underlying type or its size.
+type BitFlags interface {
+        // Is reports whether the bit at index idx is set to true or not.
+        // It panics if idx is out of the allowed range [0, Size-1].
+        Is(idx BitIndex) (set bool)
+
+        // Set sets the bit at index idx to true, returning its old value.
+        // It panics if idx is out of the allowed range [0, Size-1].
+        Set(idx BitIndex) (old bool)
+
+        // Reset sets the bit at index idx to false, returning its old value.
+        // It panics if idx is out of the allowed range [0, Size-1].
+        Reset(idx BitIndex) (old bool)
+
+        // SetTo sets the bit at index idx to new, returning its old value.
+        // It panics if idx is out of the allowed range [0, Size-1].
+        SetTo(idx BitIndex, new bool) (old bool)
+
+        // Toggle toggles the bit at index idx, returning its new value.
+        // It panics if idx is out of the allowed range [0, Size-1].
+        Toggle(idx BitIndex) (new bool)
+
+        // SetAll sets all bits to true.
+        SetAll()
+
+        // ResetAll sets all bits to false.
+        ResetAll()
+
+        // AnySet reports whether any of the bits are set to true.
+        AnySet() bool
+
+        // AllSet reports whether all the bits are set to true.
+        AllSet() bool
+
+        // AnyOf reports whether any of the bits at indexes idx are set to true.
+        // If no indexes are passed, it acts as [BitFlags.AnySet].
+        AnyOf(idx ...BitIndex) bool
+
+        // AllOf reports whether all the bits at indexes idx are set to true.
+        // If no indexes are passed, it acts as [BitFlags.AllSet].
+        AllOf(idx ...BitIndex) bool
+
+        // Size is the number of bits included in this [BitFlags] value.
+        // It represents the bit width of the underlying uint.
+        // It's one of 8, 16, 32, 64.
+        Size() int
+
+        // String returns the binary representation of this [BitFlags] value,
+        // formatted like fmt's %b verb, but with leading zeros to preserve
+        // the full bit width of the underlying type (Size).
+        //
+        // The bits are printed most-significant-first, matching fmt's %b verb,
+        // so the bit at [BitIndex] 0 (the least significant bit) is the
+        // rightmost character, and the bit at index Size-1 is the leftmost.
+        String() string
+
+        // PrettyString returns a human-readable binary representation of
+        // this [BitFlags] value, with 1 represented as 'I' and 0 as 'O', and
+        // with '|' delimiter between each bit and '_' delimiter each 8 bits.
+        //
+        // Example:
+        //
+        //  String() // "0000010001000100"
+        //  PrettyString() // "O|O|O|O|O|I|O|O_O|I|O|O|O|I|O|O"
+        PrettyString() string
+}
+
+var (
+        _ BitFlags = (*BitFlags8)(nil)
+        _ BitFlags = (*BitFlags16)(nil)
+        _ BitFlags = (*BitFlags32)(nil)
+        _ BitFlags = (*BitFlags64)(nil)
+)
+
+// New is a helper function for creating pointer to one of the BitFlags types.
+// It's useful for returning a value that implements the [BitFlags] interface.
+func New[T BitFlags8 | BitFlags16 | BitFlags32 | BitFlags64](f T) *T <span class="cov8" title="1">{
+        return &amp;f
+}</span>
+
+func (f BitFlags8) Is(idx BitIndex) (set bool)               <span class="cov8" title="1">{ return is(f, 8, idx) }</span>
+func (f *BitFlags8) Set(idx BitIndex) (old bool)             <span class="cov8" title="1">{ return set(f, 8, idx, true) }</span>
+func (f *BitFlags8) Reset(idx BitIndex) (old bool)           <span class="cov8" title="1">{ return set(f, 8, idx, false) }</span>
+func (f *BitFlags8) SetTo(idx BitIndex, new bool) (old bool) <span class="cov0" title="0">{ return set(f, 8, idx, new) }</span>
+func (f *BitFlags8) Toggle(idx BitIndex) (new bool)          <span class="cov8" title="1">{ return toggle(f, 8, idx) }</span>
+func (f *BitFlags8) SetAll()                                 <span class="cov8" title="1">{ setAll(f) }</span>
+func (f *BitFlags8) ResetAll()                               <span class="cov8" title="1">{ resetAll(f) }</span>
+func (f BitFlags8) AnySet() bool                             <span class="cov8" title="1">{ return anySet(f, 8) }</span>
+func (f BitFlags8) AllSet() bool                             <span class="cov8" title="1">{ return allSet(f, 8) }</span>
+func (f BitFlags8) AnyOf(idx ...BitIndex) bool               <span class="cov8" title="1">{ return anySet(f, 8, idx...) }</span>
+func (f BitFlags8) AllOf(idx ...BitIndex) bool               <span class="cov8" title="1">{ return allSet(f, 8, idx...) }</span>
+func (BitFlags8) Size() int                                  <span class="cov8" title="1">{ return 8 }</span>
+func (f BitFlags8) String() string                           <span class="cov8" title="1">{ return getBinaryString(f, 8) }</span>
+func (f BitFlags8) PrettyString() string                     <span class="cov8" title="1">{ return getPrettyString(f, 8) }</span>
+func (f *BitFlags8) BitFlags() BitFlags                      <span class="cov8" title="1">{ return f }</span>
+
+func (f BitFlags16) Is(idx BitIndex) (set bool)               <span class="cov8" title="1">{ return is(f, 16, idx) }</span>
+func (f *BitFlags16) Set(idx BitIndex) (old bool)             <span class="cov8" title="1">{ return set(f, 16, idx, true) }</span>
+func (f *BitFlags16) Reset(idx BitIndex) (old bool)           <span class="cov8" title="1">{ return set(f, 16, idx, false) }</span>
+func (f *BitFlags16) SetTo(idx BitIndex, new bool) (old bool) <span class="cov0" title="0">{ return set(f, 16, idx, new) }</span>
+func (f *BitFlags16) Toggle(idx BitIndex) (new bool)          <span class="cov8" title="1">{ return toggle(f, 16, idx) }</span>
+func (f *BitFlags16) SetAll()                                 <span class="cov8" title="1">{ setAll(f) }</span>
+func (f *BitFlags16) ResetAll()                               <span class="cov8" title="1">{ resetAll(f) }</span>
+func (f BitFlags16) AnySet() bool                             <span class="cov8" title="1">{ return anySet(f, 16) }</span>
+func (f BitFlags16) AllSet() bool                             <span class="cov8" title="1">{ return allSet(f, 16) }</span>
+func (f BitFlags16) AnyOf(idx ...BitIndex) bool               <span class="cov8" title="1">{ return anySet(f, 16, idx...) }</span>
+func (f BitFlags16) AllOf(idx ...BitIndex) bool               <span class="cov8" title="1">{ return allSet(f, 16, idx...) }</span>
+func (BitFlags16) Size() int                                  <span class="cov8" title="1">{ return 16 }</span>
+func (f BitFlags16) String() string                           <span class="cov8" title="1">{ return getBinaryString(f, 16) }</span>
+func (f BitFlags16) PrettyString() string                     <span class="cov8" title="1">{ return getPrettyString(f, 16) }</span>
+func (f *BitFlags16) BitFlags() BitFlags                      <span class="cov0" title="0">{ return f }</span>
+
+func (f BitFlags32) Is(idx BitIndex) (set bool)               <span class="cov8" title="1">{ return is(f, 32, idx) }</span>
+func (f *BitFlags32) Set(idx BitIndex) (old bool)             <span class="cov8" title="1">{ return set(f, 32, idx, true) }</span>
+func (f *BitFlags32) Reset(idx BitIndex) (old bool)           <span class="cov8" title="1">{ return set(f, 32, idx, false) }</span>
+func (f *BitFlags32) SetTo(idx BitIndex, new bool) (old bool) <span class="cov0" title="0">{ return set(f, 32, idx, new) }</span>
+func (f *BitFlags32) Toggle(idx BitIndex) (new bool)          <span class="cov8" title="1">{ return toggle(f, 32, idx) }</span>
+func (f *BitFlags32) SetAll()                                 <span class="cov8" title="1">{ setAll(f) }</span>
+func (f *BitFlags32) ResetAll()                               <span class="cov8" title="1">{ resetAll(f) }</span>
+func (f BitFlags32) AnySet() bool                             <span class="cov8" title="1">{ return anySet(f, 32) }</span>
+func (f BitFlags32) AllSet() bool                             <span class="cov8" title="1">{ return allSet(f, 32) }</span>
+func (f BitFlags32) AnyOf(idx ...BitIndex) bool               <span class="cov8" title="1">{ return anySet(f, 32, idx...) }</span>
+func (f BitFlags32) AllOf(idx ...BitIndex) bool               <span class="cov8" title="1">{ return allSet(f, 32, idx...) }</span>
+func (BitFlags32) Size() int                                  <span class="cov8" title="1">{ return 32 }</span>
+func (f BitFlags32) String() string                           <span class="cov8" title="1">{ return getBinaryString(f, 32) }</span>
+func (f BitFlags32) PrettyString() string                     <span class="cov8" title="1">{ return getPrettyString(f, 32) }</span>
+func (f *BitFlags32) BitFlags() BitFlags                      <span class="cov0" title="0">{ return f }</span>
+
+func (f BitFlags64) Is(idx BitIndex) (set bool)               <span class="cov8" title="1">{ return is(f, 64, idx) }</span>
+func (f *BitFlags64) Set(idx BitIndex) (old bool)             <span class="cov8" title="1">{ return set(f, 64, idx, true) }</span>
+func (f *BitFlags64) Reset(idx BitIndex) (old bool)           <span class="cov8" title="1">{ return set(f, 64, idx, false) }</span>
+func (f *BitFlags64) SetTo(idx BitIndex, new bool) (old bool) <span class="cov0" title="0">{ return set(f, 64, idx, new) }</span>
+func (f *BitFlags64) Toggle(idx BitIndex) (new bool)          <span class="cov8" title="1">{ return toggle(f, 64, idx) }</span>
+func (f *BitFlags64) SetAll()                                 <span class="cov8" title="1">{ setAll(f) }</span>
+func (f *BitFlags64) ResetAll()                               <span class="cov8" title="1">{ resetAll(f) }</span>
+func (f BitFlags64) AnySet() bool                             <span class="cov8" title="1">{ return anySet(f, 64) }</span>
+func (f BitFlags64) AllSet() bool                             <span class="cov8" title="1">{ return allSet(f, 64) }</span>
+func (f BitFlags64) AnyOf(idx ...BitIndex) bool               <span class="cov8" title="1">{ return anySet(f, 64, idx...) }</span>
+func (f BitFlags64) AllOf(idx ...BitIndex) bool               <span class="cov8" title="1">{ return allSet(f, 64, idx...) }</span>
+func (BitFlags64) Size() int                                  <span class="cov8" title="1">{ return 64 }</span>
+func (f BitFlags64) String() string                           <span class="cov8" title="1">{ return getBinaryString(f, 64) }</span>
+func (f BitFlags64) PrettyString() string                     <span class="cov8" title="1">{ return getPrettyString(f, 64) }</span>
+func (f *BitFlags64) BitFlags() BitFlags                      <span class="cov0" title="0">{ return f }</span>
+
+type bitFlags interface {
+        BitFlags8 | BitFlags16 | BitFlags32 | BitFlags64
+}
+
+type bitFlagsTypes interface {
+        BitFlags8 | BitFlags16 | BitFlags32 | BitFlags64 |
+                uint8 | uint16 | uint32 | uint64
+}
+
+func validateBitIndex(size int, idx BitIndex) <span class="cov8" title="1">{
+        if idx &gt;= 0 &amp;&amp; idx &lt; size </span><span class="cov8" title="1">{
+                return
+        }</span>
+        <span class="cov8" title="1">validateBitIndexSlow(size, idx)</span>
+}
+
+func validateBitIndexSlow(size int, idx BitIndex) <span class="cov8" title="1">{
+        // print a helpful panic message without using fmt or strconv.
+        strLen := 30 // of "index -00 out of range [0..00]"
+        panicStr := make(stringBuilder, 0, strLen)
+        panicStr.WriteString("index ")
+
+        // only print the idx if it's between -nSmalls and nSmalls.
+        if -nSmalls &lt; idx &amp;&amp; idx &lt; nSmalls </span><span class="cov8" title="1">{ // 2-digit number
+                if idx &lt; 0 </span><span class="cov8" title="1">{
+                        idx = -idx
+                        panicStr.WriteByte('-')
+                }</span>
+                <span class="cov8" title="1">panicStr.WriteString(small(idx))
+                panicStr.WriteByte(' ')</span>
+        }
+
+        <span class="cov8" title="1">panicStr.WriteString("out of range [0..")
+        panicStr.WriteString(sizeIndexString(size))
+        panicStr.WriteString("]")
+        panic(panicStr.String())</span>
+}
+
+func isUint[T bitFlagsTypes](f T, idx BitIndex) (set bool) <span class="cov8" title="1">{
+        return (f &amp; (1 &lt;&lt; idx)) != 0
+}</span>
+
+func is[T bitFlags](f T, size int, idx BitIndex) (set bool) <span class="cov8" title="1">{
+        validateBitIndex(size, idx)
+        return isUint(f, idx)
+}</span>
+
+func set[T bitFlags](f *T, size int, idx BitIndex, new bool) (old bool) <span class="cov8" title="1">{
+        validateBitIndex(size, idx)
+        old = isUint(*f, idx)
+        if new </span><span class="cov8" title="1">{
+                *f |= 1 &lt;&lt; idx
+        }</span> else<span class="cov8" title="1"> {
+                *f &amp;^= 1 &lt;&lt; idx
+        }</span>
+        <span class="cov8" title="1">return</span>
+}
+
+func toggle[T bitFlags](f *T, size int, idx BitIndex) (new bool) <span class="cov8" title="1">{
+        validateBitIndex(size, idx)
+        *f ^= 1 &lt;&lt; idx
+        return isUint(*f, idx)
+}</span>
+
+func setAll[T bitFlags](f *T) <span class="cov8" title="1">{
+        var all = ^T(0)
+        *f = all
+}</span>
+
+func resetAll[T bitFlags](f *T) <span class="cov8" title="1">{
+        *f = 0
+}</span>
+
+func anySet[T bitFlagsTypes](f T, size int, idx ...BitIndex) bool <span class="cov8" title="1">{
+        if len(idx) == 0 </span><span class="cov8" title="1">{
+                return f != T(0)
+        }</span>
+        <span class="cov8" title="1">return anySetSlow(f, size, idx...)</span>
+}
+
+func anySetSlow[T bitFlagsTypes](f T, size int, idx ...BitIndex) bool <span class="cov8" title="1">{
+        foundSet := false
+        for _, bi := range idx </span><span class="cov8" title="1">{
+                validateBitIndex(size, bi)
+                if (f &amp; (1 &lt;&lt; bi)) != 0 </span><span class="cov8" title="1">{
+                        foundSet = true
+                }</span>
+        }
+        <span class="cov8" title="1">return foundSet</span>
+}
+
+func allSet[T bitFlagsTypes](f T, size int, idx ...BitIndex) bool <span class="cov8" title="1">{
+        if len(idx) == 0 </span><span class="cov8" title="1">{
+                return f == ^T(0)
+        }</span>
+        <span class="cov8" title="1">return allSetSlow(f, size, idx...)</span>
+}
+
+func allSetSlow[T bitFlagsTypes](f T, size int, idx ...BitIndex) bool <span class="cov8" title="1">{
+        foundUnset := true
+        for _, bi := range idx </span><span class="cov8" title="1">{
+                validateBitIndex(size, bi)
+                if (f &amp; (1 &lt;&lt; bi)) == 0 </span><span class="cov8" title="1">{
+                        foundUnset = false
+                }</span>
+        }
+        <span class="cov8" title="1">return foundUnset</span>
+}
+
+func getBinaryString[T bitFlagsTypes](f T, size int) string <span class="cov8" title="1">{
+        str := make(stringBuilder, 0, size)
+        for i := range size </span><span class="cov8" title="1">{
+                if (f &amp; (1 &lt;&lt; (size - i - 1))) != 0 </span><span class="cov8" title="1">{
+                        str.WriteByte('1')
+                }</span> else<span class="cov8" title="1"> {
+                        str.WriteByte('0')
+                }</span>
+        }
+        <span class="cov8" title="1">return str.String()</span>
+}
+
+// getPrettyString prints f like "O|I|O|O|O|I|O|O_O|I|O|O|O|I|O|O"
+func getPrettyString[T bitFlagsTypes](f T, size int) string <span class="cov8" title="1">{
+        str := make(stringBuilder, 0, size+(size-1)+(size/8-1))
+        for i := range size </span><span class="cov8" title="1">{
+                if (f &amp; (1 &lt;&lt; (size - i - 1))) != 0 </span><span class="cov8" title="1">{
+                        if i == size-1 </span><span class="cov8" title="1">{
+                                str.WriteString("I")
+                        }</span> else<span class="cov8" title="1"> if (i+1)%8 == 0 &amp;&amp; i != 0 </span><span class="cov8" title="1">{
+                                str.WriteString("I_")
+                        }</span> else<span class="cov8" title="1"> {
+                                str.WriteString("I|")
+                        }</span>
+                } else<span class="cov8" title="1"> {
+                        if i == size-1 </span><span class="cov8" title="1">{
+                                str.WriteString("O")
+                        }</span> else<span class="cov8" title="1"> if (i+1)%8 == 0 &amp;&amp; i != 0 </span><span class="cov8" title="1">{
+                                str.WriteString("O_")
+                        }</span> else<span class="cov8" title="1"> {
+                                str.WriteString("O|")
+                        }</span>
+                }
+        }
+        <span class="cov8" title="1">return str.String()</span>
+}
+
+// stringBuilder is a simplified version of [strings.Builder],
+// but without depending on the strings package, and without
+// using the unsafe package.
+// the result is 1 extra allocation, for avoiding importing
+// the strings package.
+type stringBuilder []byte
+
+func (sb *stringBuilder) WriteByte(b byte) <span class="cov8" title="1">{
+        *sb = append(*sb, b)
+}</span>
+func (sb *stringBuilder) WriteString(s string) <span class="cov8" title="1">{
+        *sb = append(*sb, s...)
+}</span>
+func (sb *stringBuilder) String() string <span class="cov8" title="1">{
+        return string(*sb)
+}</span>
+
+// sizeIndexString returns size-1 as a string.
+func sizeIndexString(size int) string <span class="cov8" title="1">{
+        switch size </span>{
+        case 8:<span class="cov8" title="1">
+                return "7"</span>
+        case 16:<span class="cov8" title="1">
+                return "15"</span>
+        case 32:<span class="cov8" title="1">
+                return "31"</span>
+        default:<span class="cov8" title="1">
+                return "63"</span>
+        }
+}
+
+// small returns the string for an i with 0 &lt;= i &lt; nSmalls.
+// copied from strconv.AppendUint implementation.
+func small(i int) string <span class="cov8" title="1">{
+        if i &lt; 10 </span><span class="cov8" title="1">{
+                return digits[i : i+1]
+        }</span>
+        <span class="cov8" title="1">return smallsString[i*2 : i*2+2]</span>
+}
+
+// copied from strconv.AppendUint implementation.
+const nSmalls = 100
+
+// copied from strconv.AppendUint implementation.
+const smallsString = "00010203040506070809" +
+        "10111213141516171819" +
+        "20212223242526272829" +
+        "30313233343536373839" +
+        "40414243444546474849" +
+        "50515253545556575859" +
+        "60616263646566676869" +
+        "70717273747576777879" +
+        "80818283848586878889" +
+        "90919293949596979899"
+
+// copied from strconv.AppendUint implementation.
+const digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
